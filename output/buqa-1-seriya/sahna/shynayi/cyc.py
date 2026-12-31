@@ -67,7 +67,7 @@ def scatter(v,f,n,seed=0,col=None,keep=None):
     if keep is not None:k=keep(P);P,N=P[k],N[k];C=None if C is None else C[k]
     return P,N,C
 # ---------- scene from the yard model
-def yard(path,fur_n=520000):
+def yard(path,fur_n=520000,boff=(.27,.08,-.1)):
     J=json.load(open(path));dec=lambda s,t:np.frombuffer(base64.b64decode(s),t);tx=[]
     for i,t in enumerate(J['t']):p=f'tx{i}.png';open(p,'wb').write(base64.b64decode(t.split(',')[1]));tx.append(p)
     BP=[]
@@ -77,7 +77,7 @@ def yard(path,fur_n=520000):
         if 'inst' in e:
             I=dec(e['inst'],np.float32).reshape(-1,4,4).transpose(0,2,1);ic=dec(e['icol'],np.float32).reshape(-1,3);k=len(I);h=np.c_[v,np.ones(len(v))];vv=np.einsum('nij,vj->nvi',I,h)[...,:3].reshape(-1,3);f=(f[None]+np.arange(k)[:,None,None]*len(v)).reshape(-1,3);col=np.repeat(ic*np.array(e['col']),len(v),0);v=vv
         v=(np.c_[v,np.ones(len(v))]@W.T)[:,:3];uv=(f,dec(e['uv'],np.float32).reshape(-1,2).astype(float)) if 'uv' in e else None
-        bl=e['n']=='bull';v=v+np.array([.27,.08,-.1])*bl;m=M(f'y{i}',base=e['col'],tex=tx[e['tex']] if 'tex' in e else None,vc=col is not None and 'tex' not in e,rough=e['rough'],metal=e['metal'],bump=0 if e['rough']<.3 else .35,bs=40,emit=e['col'] if e['basic'] else None)
+        bl=e['n']=='bull';v=(v*(boff[3] if len(boff)>3 and bl else 1))+np.array(boff[:3])*bl;m=M(f'y{i}',base=e['col'],tex=tx[e['tex']] if 'tex' in e else None,vc=col is not None and 'tex' not in e,rough=e['rough'],metal=e['metal'],bump=0 if e['rough']<.3 else .35,bs=40,emit=e['col'] if e['basic'] else None)
         mesh(f'y{i}',v,f,uv,col,m)
         if bl and col is not None and len(v)>3000 and fur_n:BP.append((v,f,col))
     for j,(v,f,col) in enumerate(BP):
@@ -97,7 +97,7 @@ def add_person(items,X,ry,tag,opts={}):
         ob=mesh(n,w(o['v']),f,(u,t),None,m)
         if k in('skin','cloth','eye'):q=ob.modifiers.new('s','SUBSURF');q.levels=q.render_levels=2 if k=='skin' else 1
     return w
-def finish(cam,look,fov,focus,out,spp=48,res=100,fstop=2.8,winter=True,W=1080,H=1920):
+def finish(cam,look,fov,focus,out,spp=48,res=100,fstop=2.8,winter=True,W=1080,H=1920,render=True):
     sc.render.engine='CYCLES';cy=sc.cycles;cy.device='CPU';cy.samples=spp;cy.use_adaptive_sampling=True;cy.adaptive_threshold=.03;cy.use_denoising=True;cy.denoiser='OPENIMAGEDENOISE';cy.max_bounces=6;cy.diffuse_bounces=2;cy.glossy_bounces=2;cy.transparent_max_bounces=24;cy.sample_clamp_indirect=4;sc.render.use_persistent_data=True
     w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;n=w.node_tree.nodes;l=w.node_tree.links;bg=n['Background'];tc=n.new('ShaderNodeTexCoord');sp=n.new('ShaderNodeSeparateXYZ');l.new(tc.outputs['Generated'],sp.inputs[0]);r=n.new('ShaderNodeValToRGB');e=r.color_ramp.elements
     e[0].position=0;e[0].color=(.95,.72,.52,1);e[1].position=.55;e[1].color=(.13,.3,.62,1);x=e.new(.16);x.color=(.62,.72,.86,1);l.new(sp.outputs['Z'],r.inputs[0])
@@ -107,4 +107,5 @@ def finish(cam,look,fov,focus,out,spp=48,res=100,fstop=2.8,winter=True,W=1080,H=
     r=sc.render;r.resolution_x=W;r.resolution_y=H;r.resolution_percentage=res;r.filepath=os.path.abspath(out);sc.view_settings.view_transform='AgX'
     try:sc.view_settings.look='AgX - Medium High Contrast'
     except Exception as ex:print(ex)
+    if not render:return
     import time;t=time.time();bpy.ops.render.render(write_still=True);print(out,'render',round(time.time()-t,1),'s')

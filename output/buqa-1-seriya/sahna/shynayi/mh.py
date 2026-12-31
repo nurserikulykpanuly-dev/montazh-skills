@@ -1,7 +1,14 @@
 """Realistic people from MakeHuman CC0 data: morph -> pose -> fit clothes/hair. Units: metres, y up, facing +z."""
 import numpy as np,json,os,glob,re
 D='rel/ex/makehuman/data/'
-B=np.load(D+'3dobjs/base.npz');T=np.load(D+'targets.npz',allow_pickle=True)
+B=np.load(D+'3dobjs/base.npz');_t=np.load(D+'targets.npz')
+class _L:
+    def __init__(s):s.c={};s.n=set(_t.files)
+    def __contains__(s,k):return k in s.n
+    def __getitem__(s,k):
+        if k not in s.c:s.c[k]=_t[k]
+        return s.c[k]
+T=_L()
 SK=json.load(open(D+'rigs/default.mhskel'));WT=json.load(open(D+'rigs/default_weights.mhw'))['weights']
 NV=len(B['coord'])
 def mat(p):
@@ -31,6 +38,7 @@ def body(gender,age,muscle=.5,weight=.5,height=.5,extra={}):
     for k,x in extra.items():
         for s in ('l-','r-') if '/*' in k else ('',):tgt(v,k.replace('*',s),x)
     return v
+WA={b:(np.array(l)[:,0].astype(int),np.array(l)[:,1]) for b,l in WT.items() if l}
 def pose(v,P):
     """P: bone -> (rx,ry,rz) degrees about world axes at the bone head."""
     J=SK['joints'];hd={b:v[J[d['head']]].mean(0) for b,d in SK['bones'].items()};M={}
@@ -43,14 +51,20 @@ def pose(v,P):
         if b in P:R=rot(P[b]);m[:3,:3]=R;m[:3,3]=hd[b]-R@hd[b]
         M[b]=(g(p) if p else np.eye(4))@m;return M[b]
     out=np.zeros((NV,3));tw=np.zeros(NV);h=np.c_[v,np.ones(NV)]
-    for b,l in WT.items():
-        if not l:continue
-        a=np.array(l);i=a[:,0].astype(int);w=a[:,1];out[i]+=w[:,None]*(h[i]@g(b).T)[:,:3];tw[i]+=w
+    for b,(i,w) in WA.items():
+        out[i]+=w[:,None]*(h[i]@g(b).T)[:,:3];tw[i]+=w
     r=tw>1e-6;out[r]/=tw[r][:,None];out[~r]=v[~r];pose.head=g('head');return out
 def faces(z):
     f=z['fvert'].astype(int);return f,z['fuvs'].astype(int),z['texco'].astype(float)
+class _C(dict):
+    files=property(lambda s:list(s))
+_nz={}
+def NZ(p):
+    if p not in _nz:
+        z=np.load(p);_nz[p]=_C({k:z[k] for k in z.files})
+    return _nz[p]
 def proxy(v,path):
-    p=np.load(path+'.mhpxy');z=np.load(path+'.npz');n=len(p['ref_vIdxs'])
+    p=NZ(path+'.mhpxy');z=NZ(path+'.npz');n=len(p['ref_vIdxs'])
     if int(p['num_refverts'])==3:
         S=np.ones(3)
         if 'tmat_scale' in p.files:
