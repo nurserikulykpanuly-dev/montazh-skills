@@ -25,7 +25,7 @@ def img(p,data=False):
         if data:i.colorspace_settings.name='Non-Color'
         IMG[k]=i
     return IMG[k]
-def M(name,base=None,tex=None,normal=None,rough=.6,sss=0,alpha=False,tint=None,vc=False,bump=0,bs=60,metal=0,spec=.5,sheen=0,emit=None,sat=1,val=1):
+def M(name,base=None,tex=None,normal=None,rough=.6,sss=0,alpha=False,tint=None,vc=False,bump=0,bs=60,metal=0,spec=.5,sheen=0,emit=None,sat=1,val=1,apow=1):
     m=bpy.data.materials.new(name);m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;b=n['Principled BSDF'];b.inputs['Roughness'].default_value=rough;b.inputs['Metallic'].default_value=metal;b.inputs['Specular IOR Level'].default_value=spec
     s=None
     if tex:t=n.new('ShaderNodeTexImage');t.image=img(tex);s=t.outputs['Color']
@@ -35,7 +35,8 @@ def M(name,base=None,tex=None,normal=None,rough=.6,sss=0,alpha=False,tint=None,v
         x=n.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;l.new(s,x.inputs[6]);x.inputs[7].default_value=(*tint,1);s=x.outputs[2]
     if s is not None:l.new(s,b.inputs['Base Color'])
     elif base:b.inputs['Base Color'].default_value=(*base,1)
-    if alpha:l.new(t.outputs['Alpha'],b.inputs['Alpha'])
+    if alpha:
+        pw=n.new('ShaderNodeMath');pw.operation='POWER';pw.inputs[1].default_value=apow;l.new(t.outputs['Alpha'],pw.inputs[0]);l.new(pw.outputs[0],b.inputs['Alpha'])
     nn=None
     if normal:q=n.new('ShaderNodeTexImage');q.image=img(normal,True);k=n.new('ShaderNodeNormalMap');k.inputs['Strength'].default_value=1;l.new(q.outputs['Color'],k.inputs['Color']);nn=k.outputs['Normal']
     if bump:
@@ -89,9 +90,9 @@ def add_person(items,X,ry,tag,opts={}):
         if k=='skin':m=M(n,tex=opts['skin'],rough=.48,sss=.22,bump=.12,bs=900,spec=.45,tint=opts.get('stint'))
         elif k=='cloth':
             nm=mt.get('normalmapTexture') or mt.get('bumpmapTexture');m=M(n,tex=o.get('tex') or mt['diffuseTexture'],normal=nm if nm and os.path.exists(nm) else None,rough=o.get('rough',.85),tint=o.get('tint'),sheen=.25,bump=.25,bs=o.get('bs',500),sat=o.get('sat',1),val=o.get('val',1))
-        elif k=='hair':m=M(n,tex=mt['diffuseTexture'],alpha=True,rough=.38,tint=o.get('tint'),sat=o.get('sat',1),val=o.get('val',1))
+        elif k=='hair':m=M(n,tex=mt['diffuseTexture'],alpha=True,rough=o.get('rough',.38),spec=.25 if 'rough' in o else .5,tint=o.get('tint'),sat=o.get('sat',1),val=o.get('val',1),apow=o.get('apow',1))
         elif k=='eye':
-            m=M(n,tex=mt['diffuseTexture'],alpha=True,rough=.04,spec=.7)
+            m=M(n,tex=mt['diffuseTexture'],alpha=True,rough=.08,spec=.35 if opts.get('eyet') else .7,tint=opts.get('eyet'))
         elif k=='teeth':m=M(n,tex=mt.get('diffuseTexture'),rough=.2,base=(.85,.8,.74)) if mt.get('diffuseTexture') else M(n,base=(.85,.8,.74),rough=.2)
         ob=mesh(n,w(o['v']),f,(u,t),None,m)
         if k in('skin','cloth','eye'):q=ob.modifiers.new('s','SUBSURF');q.levels=q.render_levels=2 if k=='skin' else 1
