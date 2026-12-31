@@ -5,7 +5,7 @@ ARMS={'upperarm01.L':(0,0,-36),'upperarm01.R':(0,0,36)}
 for f in range(2,6):
     for k in (1,2,3):ARMS[f'finger{f}-{k}.L']=(0,0,-14-f*2);ARMS[f'finger{f}-{k}.R']=(0,0,14+f*2)
 fP={**ARMS,'lowerarm01.R':(-75,20,0),'upperarm01.R':(-8,0,34),'head':(0,10,3),'neck01':(4,8,0)}
-aP={**ARMS,'lowerarm01.L':(-52,-66,0),'lowerarm01.R':(-52,66,0),'head':(0,3,-3),'neck01':(3,2,0)}
+aP={**ARMS,'lowerarm01.L':(-58,-52,0),'lowerarm01.R':(-58,52,0),'wrist.L':(0,-55,0),'wrist.R':(0,55,0),'head':(0,3,-3),'neck01':(3,2,0)}
 base=lambda br,ey='brown',br_t=None:[('eye','eyes/high-poly/high-poly',{'mat':f'eyes/materials/{ey}.mhmat'}),('hair',f'eyebrows/{br}/{br}',{'tint':br_t or (.25,.2,.18)}),('hair','eyelashes/eyelashes02/eyelashes02',{'tint':(.1,.08,.08)}),('teeth','teeth/teeth_base/teeth_base',{'mat':'teeth/materials/teeth.mhmat'})]
 E_=lambda **k:{'expression/units/asian/'+a.replace('_','-'):b for a,b in k.items()}
 fa,fv,fi=mh.person('male',74,[('cloth','clothes/male_casualsuit05/male_casualsuit05',{'tint':(1.5,1.05,.75)}),('cloth','clothes/shoes03/shoes03',{}),('hair','hair/short04/short04',{'val':2.6,'sat':.5})]+base('eyebrow008'),fP,muscle=.55,weight=.62,height=.55,extra={**E_(mouth_corner_puller=.95,eye_left_slit=.2,eye_right_slit=.2,mouth_open=.12),'cheek/*cheek-volume-incr':.3})
@@ -76,8 +76,8 @@ mj=M('jk',tex='jk.png',normal='jk_n.png',alpha=True,rough=.55,spec=.35);uj=np.un
 aj=np.linspace(.95,2*np.pi-.95,90);aq=(aj+np.pi)%(2*np.pi)-np.pi;rg=np.stack([np.interp(aq,np.r_[an-2*np.pi,an,an+2*np.pi],np.tile(V[:,c],3)) for c in range(3)],1);rg=np.stack([np.convolve(np.pad(rg[:,c],4,'edge'),ker,'valid') for c in range(3)],1);oj=rg-ce;oj[:,1]=0;oj/=np.linalg.norm(oj,axis=1)[:,None];fj=np.clip(np.cos(aj)+.2,0,1)[:,None]
 rw=[rg+oj*(.022+.010*np.sin(t*np.pi)+.012*t+fj*.02*t)+np.array([0,1,0])*(-.022+(.050-.012*fj)*t) for t in np.linspace(0,1,8)];ob=mesh('jcol',w2(np.concatenate(rw)),Fq,None,None,M('jc',base=(.012,.021,.05),rough=.45,spec=.45));q=ob.modifiers.new('t','SOLIDIFY');q.thickness=.007;q.offset=1
 # tablet in her hands
-wr=w2(np.array([av[mh.SK['joints'][mh.SK['bones'][b]['tail']]].mean(0) for b in('wrist.L','wrist.R')]));print('hands',wr);ct=wr.mean(0)+np.array([-.052,.045,.105])
+wr=w2(np.array([av[mh.SK['joints'][mh.SK['bones'][b]['tail']]].mean(0) for b in('wrist.L','wrist.R')]));print('hands',wr);hnd=w2(np.array([av[mh.SK['joints'][mh.SK['bones'][b]['head']]].mean(0) for b in('finger3-2.L','finger3-2.R')]));ct=hnd.mean(0)+np.array([.005,.01,-.011])
 def box(name,c,hs,ry,rx,m):
     P=np.array([[x,y,z] for x in(-1,1) for y in(-1,1) for z in(-1,1)],float)*hs;cx_,sx_=math.cos(rx),math.sin(rx);cy_,sy_=math.cos(ry),math.sin(ry);P=P@np.array([[1,0,0],[0,cx_,-sx_],[0,sx_,cx_]]).T@np.array([[cy_,0,sy_],[0,1,0],[-sy_,0,cy_]]).T
     ob=mesh(name,P+c,[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]],None,None,m,False);b=ob.modifiers.new('b','BEVEL');b.width=.004;b.segments=3
-box('tab',ct,np.array([.135,.09,.005]),-.45,-.9,M('tb',base=(.02,.02,.022),rough=.25))
+box('tab',ct,np.array([.125,.0875,.004]),-.40,.3,M('tb',base=(.02,.02,.022),rough=.25))
