@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:M;src:url(Montserrat-700.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:transparent;font:700 40px M;color:#1d2b22;font-variant-numeric:tabular-nums}
+.abs{position:absolute}.card{position:absolute;left:60px;right:60px;top:110px;background:#fffaf0;border-radius:36px;padding:32px 42px;box-shadow:0 18px 50px rgba(20,30,50,.30)}
+.h{font-size:34px;color:#8a5a2b;margin-bottom:12px}.row{display:flex;justify-content:space-between;align-items:baseline;font-size:40px;line-height:1;padding:13px 0;border-bottom:2px solid #eadfca}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:20px}.big{font-size:92px;line-height:1.05}.g{color:#17803d}.r{color:#c62f22}.b{color:#a4591c}
+.f{font-size:46px;line-height:1.35}.s{font-size:33px;color:#5d6a60;line-height:1.35}
+.sub{position:absolute;left:80px;right:80px;bottom:215px;text-align:center;font-size:54px;line-height:1.24;color:#fff;text-wrap:balance;-webkit-text-stroke:12px rgba(18,22,30,.88);paint-order:stroke fill}
+.chip{position:absolute;left:60px;top:110px;background:#c8452e;color:#fff;border-radius:22px;padding:16px 30px;font-size:42px}
+canvas{position:absolute;inset:0}</style><canvas id=c width=1080 height=1920></canvas><div id=u></div><script src=tl_v.js></script><script>
+const L=TL.lines,l=n=>L[n-1],cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),es=x=>1-Math.pow(1-cl(x),3);
+const nf=x=>(x<0?'−':'')+Math.abs(Math.round(x)).toString().replace(/\B(?=(\d{3})+$)/g,' ');
+// moment at which a word of a line starts
+const at=(n,w)=>{const q=l(n),i=q.text.toLowerCase().indexOf(w.toLowerCase());if(i<0)throw Error('no word '+n+' '+w);return q.ct[i]};
+let T=0;const pop=(t0,h,dy=26)=>{const k=es((T-t0)/.35);return k<=0?`<div style="visibility:hidden">${h}</div>`:`<div style="opacity:${k};transform:translateY(${(1-k)*dy}px)">${h}</div>`};
+const card=(a,b,h,st='')=>{if(T<a||T>=b)return'';const k=es((T-a)/.35),o=es((b-T)/.2);return`<div class=card style="opacity:${Math.min(k,o)};transform:translateY(${(1-k)*-60}px);${st}">${h}</div>`};
+const cnt=(t0,a,b,d=.7)=>a+(b-a)*es((T-t0)/d);
+const subs=[];for(const q of L){const ph=q.text.match(/[^,.!?:]+[,.!?:]+|[^,.!?:]+$/g).map(s=>s.trim());let cur='',out=[];for(const p of ph){if(cur&&(/[.!?]$/.test(cur)||(cur+' '+p).length>44)){out.push(cur);cur=p}else cur=cur?cur+' '+p:p}out.push(cur);
+ out=out.flatMap(s=>{if(s.length<=52)return[s];const w=s.split(' ');let k=0,i=0;while(k<s.length/2)k+=w[i++].length+1;return[w.slice(0,i).join(' '),w.slice(i).join(' ')]});
+ let ps=0;const st=out.map(s=>{const k=q.text.indexOf(s.split(' ')[0],ps);ps=k+s.length;return q.ct[k]});out.forEach((s,i)=>subs.push([Math.max(q.t0,st[i]-.08),i==out.length-1?q.t1-.05:st[i+1]-.08,s]))}
+const rows=[['Бұқа',450000,0],['Шөп',80000,0],['Арпа',65000,0],['Ветеринар, екпе',15000,at(7,'Ветеринар')],['Су, жарық, тұз',10000,at(7,'Су,')],['Малшы',30000,at(7,'Малшыға')],['Көлік',10000,at(7,'көлікке')]];
+const fl=[...Array(170)].map((_,i)=>{const r=k=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};return[r(1),r(2),r(3),r(4)]});
+function draw(t){T=t;const g=c.getContext('2d');g.clearRect(0,0,1080,1920);
+ if(t>=l(4).cuts[1].t&&t<l(10).t0){for(const[a,b,z,p]of fl){const s=2+z*z*8;g.globalAlpha=.75-.35*z;g.fillStyle='#fff';g.beginPath();g.arc(((a*1080+Math.sin(t*.9+p*6)*30+t*18)%1100),((b+t*(.06+.13*z))%1)*1960-20,s,0,7);g.fill()}g.globalAlpha=1}
+ let h='';
+ h+=card(.25,l(3).cuts[1].t,`<div class=h>1-серия</div><div style="font-size:74px;line-height:1.12">1 бұқа, 6 ай:<br><span class=g>пайда</span> ма, <span class=r>шығын</span> ба?</div>`);
+ const p3=l(3).cuts[1].t;h+=card(p3,l(4).t0,`<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:64px">250 кг</span><span style="font-size:72px" class=b>${nf(cnt(p3+.3,0,450000))} ₸</span></div><div class=s style="margin-top:8px">Күзде алынған бағасы: 1 кг = 1 800 ₸</div>`,'top:90px;padding:26px 42px');
+ const a4=at(4,'Күніне'),b4=at(4,'Алты айда'),c4=at(4,'сексен');h+=card(l(4).t0+.1,l(5).t0,`<div class=h>Шөп</div><div class=f>${pop(a4,'Күніне 6 кг × 30 күн = 180 кг')}${pop(b4,'6 айда 1 080 кг, шамамен 6 орам')}</div>${pop(c4,`<div class="big b">${nf(cnt(c4,0,80000))} ₸</div>`)}`);
+ const a6=at(6,'Күніне'),b6=at(6,'Алты айда'),c6=at(6,'алпыс');h+=card(l(6).t0+.1,l(7).t0,`<div class=h>Арпа</div><div class=f>${pop(a6,'Күніне 4 кг × 180 күн = 720 кг')}${pop(b6,'6 айға жететін жем')}</div>${pop(c6,`<div class="big b">${nf(cnt(c6,0,65000))} ₸</div>`)}`);
+ let s=0;for(const r of rows)s+=r[1]*(r[2]?es((T-r[2])/.6):1);const a9=at(9,'Алты');
+ h+=card(l(7).t0,l(10).t0,`<div class=h>6 айдағы барлық шығын</div>${rows.map((r,i)=>pop(r[2]||l(7).t0+i*.08,`<div class=row><span>${r[0]}</span><span>${nf(r[1])} ₸</span></div>`,14)).join('')}<div class=tot><span style="font-size:46px">Барлығы</span><span class=r style="font-size:68px;display:inline-block;transform-origin:right center;transform:scale(${T>a9?1+.10*Math.sin(Math.PI*cl((T-a9)/.7)):1})">${nf(s)} ₸</span></div>`,'top:70px;padding:28px 42px');
+ const p10=l(10).cuts[1].t;h+=card(l(10).t0,p10,`<div class=h>Мамыр: сататын уақыт</div><div class=f>Алты ай өтті. Таразыға қоямыз.</div>`);
+ h+=card(p10,l(11).t0,`<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:46px">250 кг → 430 кг</span><span style="font-size:72px" class=g>+${nf(cnt(p10+.2,0,180))} кг</span></div>`,'top:90px;padding:30px 42px');
+ const a11=at(11,'Күніне'),b11=at(11,'Келісін'),c11=at(11,'жеті жүз отыз');h+=card(a11-.1,l(12).t0,`${pop(a11,'<div class=h>Салмақ</div><div class=f>180 кг ÷ 180 күн = күніне 1 кг</div>')}${pop(b11,'<div class=h style="margin-top:22px">Сату</div><div class=f>430 кг × 1 700 ₸</div>')}${pop(c11,`<div class="big g">${nf(cnt(c11,0,731000))} ₸</div>`)}`);
+ const a12=at(12,'жетпіс');h+=card(l(12).t0,l(13).t0,`<div class=row><span>Сатудан түскені</span><span>731 000 ₸</span></div><div class=row><span>Барлық шығын</span><span>− 660 000 ₸</span></div>${pop(a12,`<div class=h style="margin:22px 0 0">Таза пайда</div><div class="big g">${nf(cnt(a12,0,71000))} ₸</div><div class=s>Салған ақшаның шамамен 11 пайызы</div>`)}`);
+ const a13=at(13,'Күніне'),b13=at(13,'ал бұқа');const bar=(t0,n,v,k,m)=>pop(t0,`<div style="margin-top:20px"><div style="display:flex;justify-content:space-between;font-size:38px"><span>${n}</span><span class=${k}>${v} ₸</span></div><div style="height:52px;border-radius:14px;margin-top:10px;background:${k=='r'?'#c62f22':'#17803d'};width:${100*m*es((T-t0)/.8)}%"></div></div>`);
+ h+=card(l(13).t0,l(14).t0,`<div class=h>Бір күнде</div>${bar(a13,'Күтімге жұмсалады','1 167','r',1167/1700)}${bar(b13,'1 кг салмақ қосады','1 700','g',1)}<div class=s style="margin-top:20px">Күтім: 210 000 ₸ ÷ 180 күн (бұқаның бағасынсыз)</div>`);
+ const b14=at(14,'мың жеті'),c14=at(14,'жиырма');h+=card(l(14).t0+.2,l(15).t0,`<div class=h>Бағадан жоғалған ақша</div><div class=row><span>Алған бағасы</span><span>1 800 ₸/кг</span></div>${pop(b14,'<div class=row><span>Сатқан бағасы</span><span>1 700 ₸/кг</span></div>')}${pop(c14,`<div class=f style="margin-top:14px">250 кг × 100 ₸</div><div class="big r">−${nf(cnt(c14,0,25000))} ₸</div>`)}`);
+ const a16=at(16,'үш жүз'),b16=at(16,'Елу бір');h+=card(l(15).t0+.2,l(17).t0,`<div class=h>Күніне 600 г қосса</div>${T<l(16).t0?'<div class=big>600 г × 180 күн</div><div class=s>Барлығы +108 кг</div>':`${pop(a16,'<div class=f>250 + 108 = 358 кг</div><div class=f>358 × 1 700 = 608 600 ₸</div>')}${pop(b16,`<div class=s style="margin-top:14px">608 600 − 660 000</div><div class="big r">${nf(-cnt(b16,0,51400))} ₸</div>`)}`}`);
+ const a17=at(17,'жеті жүз');h+=card(l(17).t0+.1,l(18).t0,`<div class=h>Есте сақтаңыз</div>${pop(a17,'<div style="font-size:68px;line-height:1.1" class=g>Күніне кемінде 770 г</div><div class=s style="margin-top:14px">660 000 ₸ ÷ 1 700 ₸ = 388 кг. Одан аз болса, шығын.</div>')}`);
+ h+=card(l(19).t0+.2,TL.total+9,`<div class=h>Жалғасы бар</div><div style="font-size:72px;line-height:1.12">2-серия:<br>салмақты қалай көбейтеміз?</div>`);
+ for(const[a,b,x]of subs)if(t>=a&&t<b)h+=`<div class=sub>${x}</div>`;
+ u.innerHTML=h}
+document.fonts.load('40px M','Ә').then(()=>document.title='ready')
+</script>
